@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { PlusCircle } from 'lucide-react';
 
+const API_BASE = 'http://localhost:8080/api';
+
 export default function ProjectForm({ onAddProject }) {
   const [formData, setFormData] = useState({
     projectName: '',
@@ -10,8 +12,8 @@ export default function ProjectForm({ onAddProject }) {
 
   const [errors, setErrors] = useState({});
   const [formMessage, setFormMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Helper function to check valid URL (http or https)
   const isValidUrl = (value) => {
     try {
       const url = new URL(value);
@@ -24,20 +26,19 @@ export default function ProjectForm({ onAddProject }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    // Clear specific field error when user starts typing
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setFormMessage('');
 
+    // ── Client-side validation (same as before) ──
     const newErrors = {};
     let valid = true;
 
-    // Validate Project Name
     const nameTrimmed = formData.projectName.trim();
     if (nameTrimmed === '') {
       newErrors.projectName = 'Project name is required.';
@@ -47,7 +48,6 @@ export default function ProjectForm({ onAddProject }) {
       valid = false;
     }
 
-    // Validate Base URL
     const urlTrimmed = formData.baseUrl.trim();
     if (urlTrimmed === '') {
       newErrors.baseUrl = 'Base URL is required.';
@@ -57,45 +57,59 @@ export default function ProjectForm({ onAddProject }) {
       valid = false;
     }
 
-    // Validate API Spec
     const specTrimmed = formData.apiSpec.trim();
-    if (specTrimmed === '') {
-      newErrors.apiSpec = 'API specification URL is required.';
-      valid = false;
-    } else if (!isValidUrl(specTrimmed)) {
+    if (specTrimmed !== '' && !isValidUrl(specTrimmed)) {
       newErrors.apiSpec = 'Please enter a valid API specification URL.';
       valid = false;
     }
 
     setErrors(newErrors);
+    if (!valid) return;
 
-    if (valid) {
-      // Create new project object
-      let hostName = urlTrimmed;
-      try {
-        hostName = new URL(urlTrimmed).hostname;
-      } catch {
-        hostName = urlTrimmed;
+    // ── POST to Spring Boot backend ──────────────────────────────────
+    // async/await is modern JS for handling asynchronous operations.
+    // 'await' pauses execution here until the fetch completes,
+    // then continues to the next line with the result.
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`${API_BASE}/projects`, {
+        method: 'POST',
+        headers: {
+          // Tell the backend we're sending JSON
+          'Content-Type': 'application/json'
+        },
+        // JSON.stringify converts the JS object → JSON string for the request body
+        // These field names must match your ProjectRequest DTO fields exactly
+        body: JSON.stringify({
+          name: nameTrimmed,
+          baseUrl: urlTrimmed,
+          apiSpecUrl: specTrimmed || null
+        })
+      });
+
+      if (!response.ok) {
+        // Backend returned 400/500 — show a generic error
+        setFormMessage('Something went wrong. Please check your inputs.');
+        return;
       }
 
-      const newProject = {
-        id: Date.now(),
-        name: nameTrimmed,
-        url: hostName,
-        status: 'Healthy',
-        lastTest: 'Just now',
-        passedRate: '100%'
-      };
+      // response.json() parses the response body back into a JS object.
+      // This is the saved Project returned by your Spring Boot controller —
+      // it includes the real database-generated ID.
+      const savedProject = await response.json();
 
-      onAddProject(newProject);
+      // Pass the real saved project up to App.jsx
+      onAddProject(savedProject);
+
       setFormMessage('Project registered successfully!');
-      
-      // Reset form fields
-      setFormData({
-        projectName: '',
-        baseUrl: '',
-        apiSpec: ''
-      });
+      setFormData({ projectName: '', baseUrl: '', apiSpec: '' });
+
+    } catch (error) {
+      // Network error — backend might not be running
+      console.error('Error registering project:', error);
+      setFormMessage('Could not connect to the server. Is the backend running?');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -104,13 +118,10 @@ export default function ProjectForm({ onAddProject }) {
       <div className="form-heading">
         <p className="label">PROJECT REGISTRATION</p>
         <h3>Add a New Project</h3>
-        <p>
-          Register an API so ReleaseGuard can perform reliability checks.
-        </p>
+        <p>Register an API so ReleaseGuard can perform reliability checks.</p>
       </div>
 
       <form id="projectForm" onSubmit={handleSubmit} noValidate>
-        {/* Project Name */}
         <div className="form-group">
           <label htmlFor="projectName">Project Name</label>
           <input
@@ -123,13 +134,10 @@ export default function ProjectForm({ onAddProject }) {
             className={errors.projectName ? 'input-error' : ''}
           />
           {errors.projectName && (
-            <small id="projectNameError" className="error-message">
-              {errors.projectName}
-            </small>
+            <small className="error-message">{errors.projectName}</small>
           )}
         </div>
 
-        {/* Base URL */}
         <div className="form-group">
           <label htmlFor="baseUrl">Base URL</label>
           <input
@@ -142,15 +150,12 @@ export default function ProjectForm({ onAddProject }) {
             className={errors.baseUrl ? 'input-error' : ''}
           />
           {errors.baseUrl && (
-            <small id="baseUrlError" className="error-message">
-              {errors.baseUrl}
-            </small>
+            <small className="error-message">{errors.baseUrl}</small>
           )}
         </div>
 
-        {/* API Specification */}
         <div className="form-group">
-          <label htmlFor="apiSpec">API Specification URL</label>
+          <label htmlFor="apiSpec">API Specification URL (optional)</label>
           <input
             type="text"
             id="apiSpec"
@@ -161,21 +166,17 @@ export default function ProjectForm({ onAddProject }) {
             className={errors.apiSpec ? 'input-error' : ''}
           />
           {errors.apiSpec && (
-            <small id="apiSpecError" className="error-message">
-              {errors.apiSpec}
-            </small>
+            <small className="error-message">{errors.apiSpec}</small>
           )}
         </div>
 
-        {/* Submit Button */}
-        <button type="submit" className="button primary">
+        <button type="submit" className="button primary" disabled={isSubmitting}>
           <PlusCircle size={16} />
-          Register Project
+          {isSubmitting ? 'Registering...' : 'Register Project'}
         </button>
 
-        {/* Success / Form Message */}
         {formMessage && (
-          <p id="formMessage" className="form-message success">
+          <p className={`form-message ${formMessage.includes('successfully') ? 'success' : 'error-message'}`}>
             {formMessage}
           </p>
         )}

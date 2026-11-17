@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import Stats from './components/Stats';
@@ -7,64 +7,79 @@ import TestResultsTable from './components/TestResultsTable';
 import Incidents from './components/Incidents';
 import Footer from './components/Footer';
 
-export default function App() {
-  // Initial projects state matching original HTML data
-  const [projects, setProjects] = useState([
-    {
-      id: 1,
-      name: 'Payment API',
-      url: 'api.example.com',
-      status: 'Healthy',
-      lastTest: '12 min ago',
-      passedRate: '98%'
-    },
-    {
-      id: 2,
-      name: 'Order Service',
-      url: 'orders.example.com',
-      status: 'Warning',
-      lastTest: '31 min ago',
-      passedRate: '91%'
-    },
-    {
-      id: 3,
-      name: 'Inventory API',
-      url: 'inventory.example.com',
-      status: 'Healthy',
-      lastTest: '1 hour ago',
-      passedRate: '100%'
-    }
-  ]);
+// The base URL of your Spring Boot backend.
+// Every API call in the frontend will start with this.
+const API_BASE = 'http://localhost:8080/api';
 
-  // Initial test runs state matching original HTML data
+export default function App() {
+
+  // projects now starts empty — we load them from the real database
+  const [projects, setProjects] = useState([]);
+
+  // testRuns stay as local state for now (no backend endpoint for them yet)
   const [testRuns, setTestRuns] = useState([
     { id: 101, projectName: 'Payment API', totalTests: 120, passed: 118, failed: 2, status: 'Warning' },
     { id: 102, projectName: 'Order Service', totalTests: 95, passed: 95, failed: 0, status: 'Passed' },
     { id: 103, projectName: 'Inventory API', totalTests: 80, passed: 80, failed: 0, status: 'Passed' }
   ]);
 
-  // Handler to dynamically add a new project from the ProjectForm component
-  const handleAddProject = (newProject) => {
-    setProjects((prev) => [newProject, ...prev]);
+  // ─── FETCH ALL PROJECTS ON PAGE LOAD ─────────────────────────────────
+  // useEffect with an empty [] dependency array runs ONCE when the
+  // component first mounts (page loads). This is where you kick off
+  // the initial data fetch from your backend.
+  useEffect(() => {
+    fetch(`${API_BASE}/projects`)
+      .then((response) => response.json())
+      .then((data) => {
+        // The backend returns { id, name, baseUrl, apiSpecUrl }
+        // ProjectCard expects { id, name, url, status, lastTest, passedRate }
+        // We map here so the UI component doesn't need to know about backend field names
+        const mapped = data.map((p) => ({
+          id: p.id,
+          name: p.name,
+          url: p.baseUrl,
+          status: 'Healthy',
+          lastTest: 'N/A',
+          passedRate: 'N/A'
+        }));
+        setProjects(mapped);
+      })
+      .catch((error) => console.error('Failed to fetch projects:', error));
+  }, []);
 
-    // Also add an initial test run entry for this newly registered project
-    const newTestRun = {
-      id: Date.now(),
-      projectName: newProject.name,
-      totalTests: 1,
-      passed: 1,
-      failed: 0,
-      status: 'Passed'
+  // ─── ADD PROJECT ──────────────────────────────────────────────────────
+  // Called by ProjectForm after a successful POST to the backend.
+  // We receive the saved project (with real DB id) and prepend it to state.
+  const handleAddProject = (savedProject) => {
+    // Map backend field names → what ProjectCard expects
+    const projectForUI = {
+      id: savedProject.id,
+      name: savedProject.name,
+      url: savedProject.baseUrl,
+      status: 'Healthy',
+      lastTest: 'Just now',
+      passedRate: '100%'
     };
-    setTestRuns((prev) => [newTestRun, ...prev]);
+
+    setProjects((prev) => [projectForUI, ...prev]);
+
+    // Add a matching test run row
+    setTestRuns((prev) => [
+      {
+        id: Date.now(),
+        projectName: savedProject.name,
+        totalTests: 1,
+        passed: 1,
+        failed: 0,
+        status: 'Passed'
+      },
+      ...prev
+    ]);
   };
 
   return (
     <div className="app-container">
-      {/* Top Header & Navigation */}
       <Header />
-
-      {/* Main Content Area */}
       <main id="dashboard">
         <Hero />
         <Stats projectCount={projects.length} />
@@ -72,8 +87,6 @@ export default function App() {
         <TestResultsTable testRuns={testRuns} />
         <Incidents />
       </main>
-
-      {/* Footer */}
       <Footer />
     </div>
   );
