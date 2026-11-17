@@ -9,7 +9,7 @@ import Footer from './components/Footer';
 
 // The base URL of your Spring Boot backend.
 // Every API call in the frontend will start with this.
-const API_BASE = 'http://localhost:8080/api';
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8080/api';
 
 export default function App() {
 

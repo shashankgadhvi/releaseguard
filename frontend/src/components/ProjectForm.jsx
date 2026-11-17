@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { PlusCircle } from 'lucide-react';
 
-const API_BASE = 'http://localhost:8080/api';
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8080/api';
 
 export default function ProjectForm({ onAddProject }) {
   const [formData, setFormData] = useState({
