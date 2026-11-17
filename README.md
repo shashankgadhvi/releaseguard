@@ -14,16 +14,16 @@ It is intentionally built as a learning-driven engineering project — starting 
 
 ## Current Status — v0.1.0
 
-### ✅ What's working right now
+### What's working right now ✅
 
 | Layer | Technology | Status |
 |---|---|---|
-| Frontend | React + Vite | ✅ Live |
-| Backend API | Java 21 + Spring Boot 4 | ✅ Live |
-| Database | PostgreSQL + JPA/Hibernate | ✅ Connected |
-| ORM | Hibernate 7 | ✅ Auto-schema |
-| Validation | Spring Bean Validation | ✅ Active |
-| CORS | Configured | ✅ Active |
+| Frontend | React + Vite | Live |
+| Backend API | Java 21 + Spring Boot 4 | Live |
+| Database | PostgreSQL + JPA/Hibernate | Connected |
+| ORM | Hibernate 7 | Auto-schema |
+| Validation | Spring Bean Validation | Active |
+| CORS | Configured | Active |
 
 ### Current Features
 - **Project Registration** — register an API project with name, base URL, and optional OpenAPI spec URL
