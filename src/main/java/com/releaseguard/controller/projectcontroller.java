@@ -23,7 +23,7 @@ import java.util.Optional;
 // @CrossOrigin allows the React frontend (running on port 5173)
 // to make requests to this backend (running on port 8080).
 // Without this, the browser blocks the request — this is called CORS.
-@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"})
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000", "https://releaseguard.vercel.app"})
 public class projectcontroller {
 
     // Same constructor injection pattern as the Service.
