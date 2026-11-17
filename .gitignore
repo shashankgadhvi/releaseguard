@@ -6,6 +6,8 @@ target/
 
 ### Secrets ###
 src/main/resources/application.properties
+frontend/.env.development
+frontend/.env.production
 
 ### STS ###
 .apt_generated
