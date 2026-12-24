@@ -10,9 +10,9 @@ WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", \
-  "-Dspring.datasource.url=jdbc:postgresql://dpg-dbubfu0m7kps73btcfag-a.singapore-postgres.render.com:5432/releaseguard", \
-  "-Dspring.datasource.username=releaseguard_user", \
-  "-Dspring.datasource.password=pKuY5czNXHIU7UvdC5R55hMqJFMsllqx", \
+  "-Dspring.datasource.url=SPRING_DATASOURCE_URL, \
+  "-Dspring.datasource.username=SPRING_DATASOURCE_USERNAME, \
+  "-Dspring.datasource.password=SPRING_DATASOURCE_PASSWORD, \
   "-Dspring.datasource.driver-class-name=org.postgresql.Driver", \
   "-Dspring.jpa.hibernate.ddl-auto=update", \
   "-Dserver.port=8080", \
